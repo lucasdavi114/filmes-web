@@ -38,9 +38,32 @@ Permite cadastrar, editar e excluir registros nas **12 tabelas** do esquema, exe
 
 ---
 
-## 2. Publicação gratuita online (GitHub + Neon + Render)
+## 2. Publicação direta no GitHub Pages (100% estática, sem servidor)
 
-Como esta aplicação usa **Python (Flask)** e **PostgreSQL**, ela precisa de hospedagem com servidor backend (o GitHub Pages aceita apenas sites estáticos). O caminho mais simples e gratuito é:
+A pasta `docs/` contém a **versão web interativa estática** pronta para o **GitHub Pages**, com os dados reais dos **33.600 filmes** e das **12 tabelas** já exportados do PostgreSQL (`docs/data/resumo.json` e `docs/data/filmes.json`).
+
+### Como ativar no GitHub (2 passos)
+1. Crie um repositório vazio em [github.com/new](https://github.com/new) chamado `filmes-web` e envie o projeto:
+   ```bash
+   git push -u origin main
+   ```
+   *(Ao pedir senha no HTTPS, cole um Personal Access Token gerado em GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic), marcando `repo`.)*
+2. No repositório no GitHub, vá em **Settings → Pages**:
+   - **Source**: `Deploy from a branch`
+   - **Branch**: `main` · **Folder**: `/docs` → clique em **Save**
+
+Em ~1 minuto o site estará no ar em `https://lucasdavi114.github.io/filmes-web/`.
+
+Para atualizar os dados estáticos depois de alterar o PostgreSQL local, basta rodar:
+```bash
+python exportar_site_estatico.py
+```
+
+---
+
+## 3. Publicação alternativa com backend dinâmico (GitHub + Neon + Render)
+
+Se quiser também hospedar a versão completa com edição (CRUD) em tempo real via Flask + PostgreSQL:
 
 ### Passo 1 — Enviar o projeto para o GitHub
 1. Crie um repositório vazio em [github.com/new](https://github.com/new) (por exemplo, `filmes-web`, sem inicializar com README).

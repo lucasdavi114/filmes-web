@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banco Filmes — Visualização Interativa IMDb (1960–2024)</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside class="lateral" id="sidebar">
+    <div class="marca">
+      <span class="claquete" aria-hidden="true"></span>
+      <div>
+        <div class="marca-titulo">BANCO FILMES</div>
+        <div class="marca-sub">IMDb · 1960–2024 · 3FN</div>
+      </div>
+    </div>
+
+    <nav class="menu" aria-label="Navegação principal">
+      <div class="menu-grupo">Visão Geral</div>
+      <button class="menu-item ativo" data-aba="painel">Painel e Modelo Relacional</button>
+      <button class="menu-item" data-aba="catalogo">Catálogo de Filmes <span class="badge" id="badge-filmes">…</span></button>
+
+      <div class="menu-grupo">Exploração por Entidade</div>
+      <button class="menu-item" data-aba="generos">Gêneros e Qualidade</button>
+      <button class="menu-item" data-aba="estudios">Estúdios Produtores</button>
+      <button class="menu-item" data-aba="pessoas">Diretores e Atores</button>
+
+      <div class="menu-grupo">Relatório e SQL</div>
+      <button class="menu-item" data-aba="eficiencia">Eficiência (EXPLAIN ANALYZE)</button>
+      <button class="menu-item" data-aba="consultas">Consultas SQL do Trabalho</button>
+    </nav>
+
+    <div class="lateral-rodape">
+      <div>IF Sudeste MG — Barbacena</div>
+      <div>Lucas Davi Ribeiro · Rodrigo Amaral</div>
+      <div class="status-tag">PostgreSQL → JSON Estático</div>
+    </div>
+  </aside>
+
+  <main class="conteudo">
+    <div class="barra-mobile">
+      <button id="btn-menu" class="btn-secundario" aria-label="Abrir menu">☰ Menu</button>
+      <span class="marca-mobile">BANCO FILMES · IMDb</span>
+    </div>
+
+    <div id="loading-banner" class="loading-banner">
+      Carregando dados da base IMDb Filmes…
+    </div>
+
+    <!-- ==================== ABA 1: PAINEL ==================== -->
+    <section class="aba ativa" id="aba-painel">
+      <header class="cabecalho">
+        <div>
+          <h1>PAINEL DA BASE IMDB FILMES</h1>
+          <p class="sub">Exploração interativa do esquema normalizado na 3ª Forma Normal (12 tabelas) com dados reais extraídos do PostgreSQL.</p>
+        </div>
+      </header>
+
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <section class="bloco">
+        <div class="bloco-topo">
+          <div>
+            <h2>Mapa Relacional das 12 Tabelas</h2>
+            <p class="dica">Passe o mouse ou clique em uma tabela para destacar suas chaves estrangeiras (FK) e navegar para os dados.</p>
+          </div>
+          <div class="legenda-mapa">
+            <span><i class="dot dot-ent"></i> Entidade</span>
+            <span><i class="dot dot-assoc"></i> Associativa (N:N)</span>
+          </div>
+        </div>
+        <div class="mapa-wrap" id="mapa-wrap">
+          <svg class="mapa-svg" id="mapa-svg" aria-hidden="true"></svg>
+          <div class="mapa-grid" id="mapa-grid"></div>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <section class="bloco">
+          <h2>Evolução por Década (Relatório 1)</h2>
+          <p class="dica">Total de filmes cadastrados e nota média IMDb por década de lançamento.</p>
+          <div class="chart-box"><canvas id="chart-decadas"></canvas></div>
+        </section>
+
+        <section class="bloco">
+          <h2>Distribuição das Notas IMDb</h2>
+          <p class="dica">Concentração das avaliações por faixa inteira de nota (1 a 9).</p>
+          <div class="chart-box"><canvas id="chart-histograma"></canvas></div>
+        </section>
+      </div>
+
+      <section class="bloco">
+        <h2>Resumo Temporal por Década — Tabela Completa</h2>
+        <div class="tabela-wrap">
+          <table class="tabela" id="tbl-decadas">
+            <thead>
+              <tr>
+                <th>Década</th>
+                <th class="num">Total de Filmes</th>
+                <th class="num">Nota Média</th>
+                <th class="num">Menor Nota</th>
+                <th class="num">Maior Nota</th>
+                <th class="num">Com Orçamento</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== ABA 2: CATÁLOGO ==================== -->
+    <section class="aba" id="aba-catalogo">
+      <header class="cabecalho">
+        <div>
+          <h1>CATÁLOGO INTERATIVO DE FILMES</h1>
+          <p class="sub">Busca instantânea nos 33.600 filmes da base IMDb com filtros combinados de gênero, ano, nota e classificação.</p>
+        </div>
+      </header>
+
+      <section class="bloco filtros-bloco">
+        <div class="filtros-grid">
+          <div class="campo campo-largo">
+            <label for="f-busca">Buscar (título, ID IMDb, diretor, ator, estúdio ou local)</label>
+            <input type="search" id="f-busca" placeholder="Ex.: Nolan, Godfather, Rome, tt0118799…">
+          </div>
+          <div class="campo">
+            <label for="f-genero">Gênero</label>
+            <select id="f-genero"><option value="">Todos os gêneros</option></select>
+          </div>
+          <div class="campo">
+            <label for="f-ano-min">Ano inicial</label>
+            <input type="number" id="f-ano-min" min="1960" max="2024" placeholder="1960">
+          </div>
+          <div class="campo">
+            <label for="f-ano-max">Ano final</label>
+            <input type="number" id="f-ano-max" min="1960" max="2024" placeholder="2024">
+          </div>
+          <div class="campo">
+            <label for="f-nota-min">Nota mínima</label>
+            <input type="number" id="f-nota-min" min="0" max="10" step="0.5" placeholder="0.0">
+          </div>
+          <div class="campo">
+            <label for="f-ordem">Ordenar por</label>
+            <select id="f-ordem">
+              <option value="nota_desc">Maior nota IMDb</option>
+              <option value="votos_desc">Mais votados</option>
+              <option value="ano_desc">Mais recentes</option>
+              <option value="ano_asc">Mais antigos</option>
+              <option value="titulo_asc">Título (A–Z)</option>
+            </select>
+          </div>
+        </div>
+        <div class="filtros-acoes">
+          <span class="resultado-info" id="cat-resumo">Carregando catálogo…</span>
+          <button class="btn-secundario" id="btn-limpar-filtros">Limpar filtros</button>
+        </div>
+      </section>
+
+      <section class="bloco">
+        <div class="tabela-wrap">
+          <table class="tabela tabela-clicavel" id="tbl-filmes">
+            <thead>
+              <tr>
+                <th>Título</th>
+                <th class="num">Ano</th>
+                <th>Duração</th>
+                <th class="num">Nota</th>
+                <th class="num">Votos</th>
+                <th>Gêneros</th>
+                <th>Direção</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="paginacao" id="cat-paginacao"></div>
+      </section>
+    </section>
+
+    <!-- ==================== ABA 3: GÊNEROS ==================== -->
+    <section class="aba" id="aba-generos">
+      <header class="cabecalho">
+        <div>
+          <h1>GÊNEROS E DISTRIBUIÇÃO DE QUALIDADE</h1>
+          <p class="sub">Relatório 2 (Tabela Pivô): volume de obras e segmentação por faixa de avaliação (≥ 8,0 · 6,0–7,9 · &lt; 6,0). Clique em um gênero para filtrar o catálogo.</p>
+        </div>
+      </header>
+
+      <section class="bloco">
+        <h2>Segmentação de Qualidade — Top 15 Gêneros</h2>
+        <div class="chart-box chart-tall"><canvas id="chart-generos"></canvas></div>
+      </section>
+
+      <section class="bloco">
+        <h2>Tabela Detalhada por Gênero</h2>
+        <div class="tabela-wrap">
+          <table class="tabela tabela-clicavel" id="tbl-generos">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Gênero</th>
+                <th class="num">Total de Filmes</th>
+                <th class="num">Aclamados (≥ 8,0)</th>
+                <th class="num">Medianos (6,0–7,9)</th>
+                <th class="num">Abaixo de 6,0</th>
+                <th class="num">Nota Média</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== ABA 4: ESTÚDIOS ==================== -->
+    <section class="aba" id="aba-estudios">
+      <header class="cabecalho">
+        <div>
+          <h1>ESTÚDIOS PRODUTORES</h1>
+          <p class="sub">Os 30 estúdios com maior produção no catálogo IMDb (junção Estudio → Produz → Filme → Avaliacao). Clique em um estúdio para ver seus filmes.</p>
+        </div>
+      </header>
+
+      <section class="bloco">
+        <h2>Top 15 Estúdios por Volume de Produções</h2>
+        <div class="chart-box chart-tall"><canvas id="chart-estudios"></canvas></div>
+      </section>
+
+      <section class="bloco">
+        <h2>Ranking Completo (Top 30)</h2>
+        <div class="tabela-wrap">
+          <table class="tabela tabela-clicavel" id="tbl-estudios">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Estúdio</th>
+                <th class="num">Filmes Produzidos</th>
+                <th class="num">Nota Média</th>
+                <th class="num">Primeiro Filme</th>
+                <th class="num">Último Filme</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== ABA 5: PESSOAS ==================== -->
+    <section class="aba" id="aba-pessoas">
+      <header class="cabecalho">
+        <div>
+          <h1>DIRETORES E ATORES</h1>
+          <p class="sub">Relatório 3 (junção de 5 tabelas para diretores com ≥ 5 obras) e ranking dos atores mais prolíficos. Clique em um nome para filtrar o catálogo.</p>
+        </div>
+      </header>
+
+      <div class="tabs-internas">
+        <button class="tab-btn ativo" data-subpessoa="diretores">Top 30 Diretores (Relatório 3)</button>
+        <button class="tab-btn" data-subpessoa="atores">Top 30 Atores Mais Prolíficos</button>
+      </div>
+
+      <section class="bloco" id="panel-diretores">
+        <h2>Diretores Mais Bem Avaliados (mínimo 5 filmes)</h2>
+        <div class="chart-box chart-tall"><canvas id="chart-diretores"></canvas></div>
+        <div class="tabela-wrap" style="margin-top:18px">
+          <table class="tabela tabela-clicavel" id="tbl-diretores">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Diretor</th>
+                <th class="num">Filmes Dirigidos</th>
+                <th class="num">Média IMDb</th>
+                <th class="num">Melhor Nota</th>
+                <th class="num">Período de Atividade</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="bloco" id="panel-atores" hidden>
+        <h2>Atores com Maior Número de Filmes no Catálogo</h2>
+        <div class="tabela-wrap">
+          <table class="tabela tabela-clicavel" id="tbl-atores">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Ator / Atriz</th>
+                <th class="num">Filmes</th>
+                <th class="num">Média IMDb</th>
+                <th class="num">Melhor Nota</th>
+                <th class="num">Período de Atividade</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== ABA 6: EFICIÊNCIA ==================== -->
+    <section class="aba" id="aba-eficiencia">
+      <header class="cabecalho">
+        <div>
+          <h1>ANÁLISE DE EFICIÊNCIA SQL (EXPLAIN ANALYZE)</h1>
+          <p class="sub">Comparação empírica de desempenho entre duas formulações equivalentes (Forma A vs. Forma B) no PostgreSQL sobre os 33.600 filmes (Entrega 5).</p>
+        </div>
+      </header>
+
+      <section class="bloco">
+        <h2>Tempo Real de Execução (ms) — Menor é Melhor</h2>
+        <div class="chart-box chart-tall"><canvas id="chart-eficiencia"></canvas></div>
+      </section>
+
+      <section class="bloco">
+        <h2>Quadro Comparativo dos Planos de Execução</h2>
+        <div class="tabela-wrap">
+          <table class="tabela" id="tbl-eficiencia">
+            <thead>
+              <tr>
+                <th>Consulta</th>
+                <th>Forma A</th>
+                <th class="num">Exec. A (ms)</th>
+                <th>Forma B</th>
+                <th class="num">Exec. B (ms)</th>
+                <th>Análise do Otimizador</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== ABA 7: CONSULTAS SQL ==================== -->
+    <section class="aba" id="aba-consultas">
+      <header class="cabecalho">
+        <div>
+          <h1>CONSULTAS SQL DO RELATÓRIO E TIPOS NÃO CONVENCIONAIS</h1>
+          <p class="sub">Comandos SQL reais executados no PostgreSQL (Seções 3.3 e 4.2), incluindo Full-Text Search, Regex + INTERVAL e manipulação de DATE.</p>
+        </div>
+      </header>
+
+      <div id="consultas-lista" class="consultas-stack"></div>
+    </section>
+  </main>
+
+  <!-- Modal de Detalhes do Filme -->
+  <div class="modal-backdrop" id="modal-filme" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <div class="modal-topo">
+        <div>
+          <span class="modal-id" id="modal-id"></span>
+          <h2 id="modal-titulo"></h2>
+        </div>
+        <button class="modal-fechar" id="modal-fechar" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-corpo" id="modal-corpo"></div>
+    </div>
+  </div>
+</body>
+</html>
