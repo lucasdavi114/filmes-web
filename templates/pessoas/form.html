@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import erro, tab %}
+{% block titulo %}{{ 'Cadastrar pessoa' if novo else 'Editar pessoa' }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha" aria-label="Você está em">
+  {% if filme %}
+    <a href="{{ url_for('filmes.detalhe', id_filme=filme.id_filme) }}">{{ filme.titulo_filme }}</a>
+  {% else %}
+    <a href="{{ url_for('pessoas.lista') }}">Pessoas</a>
+    {% if not novo %}<span aria-hidden="true">/</span> <a href="{{ url_for('pessoas.detalhe', id_pessoa=pessoa.id_pessoa) }}">{{ pessoa.nome }}</a>{% endif %}
+  {% endif %}
+</nav>
+<header class="cabecalho">
+  <div>
+    <h1>{{ 'Cadastrar pessoa' if novo else 'Editar pessoa' }}</h1>
+    {% if filme %}
+      <p class="sub">A pessoa entra no elenco de <strong>{{ filme.titulo_filme }}</strong> assim que for cadastrada.</p>
+    {% elif novo %}
+      <p class="sub">Grava em {{ tab('Pessoa') }} e, se marcado, nas especializações {{ tab('Ator') }} e {{ tab('Pessoa_Producao') }}, tudo numa única transação.</p>
+    {% else %}
+      <p class="sub">UPDATE em {{ tab('Pessoa') }}. As especializações são alteradas na página da pessoa.</p>
+    {% endif %}
+  </div>
+</header>
+
+{% if parecidas %}
+  <div class="aviso aviso-atencao" role="alert">
+    <p>Já existe {{ 'uma pessoa' if parecidas | length == 1 else parecidas | length ~ ' pessoas' }} com o nome “{{ pessoa.nome }}”:
+      {% for p in parecidas %}<a href="{{ url_for('pessoas.detalhe', id_pessoa=p.id_pessoa) }}">#{{ p.id_pessoa }}</a>{{ ', ' if not loop.last }}{% endfor %}.
+      A coluna nome não é UNIQUE, então dá para cadastrar outra; marque a confirmação abaixo se for mesmo outra pessoa.</p>
+  </div>
+{% endif %}
+
+<form method="post" class="formulario" novalidate>
+  {% if filme %}<input type="hidden" name="filme" value="{{ filme.id_filme }}">{% endif %}
+  <div class="grade-form">
+    <div class="campo campo-2">
+      <label for="nome">Nome</label>
+      <input type="text" id="nome" name="nome" value="{{ pessoa.nome or '' }}" maxlength="255" required
+             {% if erros.nome %}aria-invalid="true" aria-describedby="erro-nome"{% endif %}>
+      {{ erro(erros, 'nome') }}
+    </div>
+    <div class="campo">
+      <label for="nacionalidade">Nacionalidade</label>
+      <input type="text" id="nacionalidade" name="nacionalidade" value="{{ pessoa.nacionalidade or '' }}" maxlength="100" placeholder="ex.: Brasileira">
+      {{ erro(erros, 'nacionalidade') }}
+    </div>
+  </div>
+
+  {% if novo %}
+  <fieldset class="especializacoes">
+    <legend>Especializações</legend>
+    <div class="especializacao">
+      <label class="check"><input type="checkbox" name="eh_ator" value="1" {% if pessoa.eh_ator %}checked{% endif %} {% if filme %}disabled checked{% endif %} data-mostra="campo-biografia"> Ator / atriz <span class="dica-inline">(tabela Ator)</span></label>
+      {% if filme %}<input type="hidden" name="eh_ator" value="1">{% endif %}
+      <div class="campo" id="campo-biografia">
+        <label for="biografia">Biografia</label>
+        <textarea id="biografia" name="biografia" rows="3">{{ pessoa.biografia or '' }}</textarea>
+      </div>
+    </div>
+    <div class="especializacao">
+      <p class="rotulo-grupo">Cargos de produção <span class="dica-inline">(tabela Pessoa_Producao)</span></p>
+      <label class="check"><input type="checkbox" name="cargos" value="Director" {% if 'Director' in (pessoa.cargos or []) %}checked{% endif %}> Director (direção)</label>
+      <label class="check"><input type="checkbox" name="cargos" value="Writer" {% if 'Writer' in (pessoa.cargos or []) %}checked{% endif %}> Writer (roteiro)</label>
+      <div class="campo">
+        <label for="cargo_outro">Outro cargo</label>
+        <input type="text" id="cargo_outro" name="cargo_outro" value="{{ pessoa.cargo_outro or '' }}" maxlength="100" placeholder="ex.: Producer">
+        {{ erro(erros, 'cargo_outro') }}
+      </div>
+    </div>
+  </fieldset>
+  {% endif %}
+
+  {% if parecidas %}
+    <label class="check confirmar-duplicado"><input type="checkbox" name="confirmar_duplicado" value="1"> É outra pessoa com o mesmo nome. Cadastrar mesmo assim.</label>
+  {% endif %}
+
+  <div class="form-botoes">
+    <button class="botao" type="submit">{{ 'Cadastrar pessoa' if novo else 'Salvar alterações' }}</button>
+    {% if filme %}
+      <a class="botao secundario" href="{{ url_for('filmes.detalhe', id_filme=filme.id_filme) }}">Cancelar</a>
+    {% else %}
+      <a class="botao secundario" href="{{ url_for('pessoas.detalhe', id_pessoa=pessoa.id_pessoa) if not novo else url_for('pessoas.lista') }}">Cancelar</a>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

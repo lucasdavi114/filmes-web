@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import paginacao, tab %}
+{% block titulo %}Equipes de produção{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div>
+    <h1>Equipes de produção</h1>
+    <p class="sub">Tabela {{ tab('Equipe_Producao') }}, com os membros em {{ tab('Faz_Parte') }}. Cada filme aponta para uma equipe pela chave id_producao. {{ pag.total | numero }} {{ 'equipe encontrada' if pag.total == 1 else 'equipes encontradas' }}.</p>
+  </div>
+  <div class="acoes">
+    <a class="botao" href="{{ url_for('equipes.novo') }}">Cadastrar equipe</a>
+  </div>
+</header>
+
+<form class="filtros" method="get" action="{{ url_for('equipes.lista') }}" role="search">
+  <div class="campo campo-largo">
+    <label for="e-q">Nome da equipe</label>
+    <input type="search" id="e-q" name="q" value="{{ request.args.get('q', '') }}" placeholder="ex.: Kleber Mendonça Filho">
+  </div>
+  <div class="campo">
+    <label for="e-ordem">Ordenar por</label>
+    <select id="e-ordem" name="ordem">
+      <option value="id">Número da equipe</option>
+      <option value="nome" {% if request.args.get('ordem') == 'nome' %}selected{% endif %}>Nome (A–Z)</option>
+    </select>
+  </div>
+  <div class="filtros-botoes">
+    <button class="botao" type="submit">Filtrar</button>
+    {% if request.args.get('q') %}<a class="botao secundario" href="{{ url_for('equipes.lista') }}">Limpar filtros</a>{% endif %}
+  </div>
+</form>
+
+{% if equipes %}
+<div class="tabela-wrap">
+  <table class="dados">
+    <thead>
+      <tr>
+        <th scope="col" class="num">ID</th>
+        <th scope="col">Nome da equipe</th>
+        <th scope="col" class="num">Membros</th>
+        <th scope="col" class="num">Filmes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in equipes %}
+      <tr>
+        <td class="num id">{{ e.id_producao }}</td>
+        <td class="principal"><a href="{{ url_for('equipes.detalhe', id_producao=e.id_producao) }}">{{ e.nome_equipe }}</a></td>
+        <td class="num">{{ e.qtd_membros | numero }}</td>
+        <td class="num">{{ e.qtd_filmes | numero }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ paginacao(pag) }}
+{% else %}
+<div class="vazio-grande">
+  <p>Nenhuma equipe com esse nome.</p>
+  <p><a href="{{ url_for('equipes.novo') }}">Cadastrar uma equipe nova</a></p>
+</div>
+{% endif %}
+{% endblock %}

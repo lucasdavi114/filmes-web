@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_macros.html" import autocomplete, remover, tab, estrela, seletor_cargo %}
+{% block titulo %}{{ equipe.nome_equipe }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha" aria-label="Você está em">
+  <a href="{{ url_for('equipes.lista') }}">Equipes de produção</a> <span aria-hidden="true">/</span> <span>#{{ equipe.id_producao }}</span>
+</nav>
+
+<header class="cabecalho cabecalho-registro">
+  <div>
+    <h1>{{ equipe.nome_equipe }}</h1>
+    <p class="sub">Equipe #{{ equipe.id_producao }}, {{ membros | length }} {{ 'membro' if membros | length == 1 else 'membros' }}, usada por {{ filmes | length }} {{ 'filme' if filmes | length == 1 else 'filmes' }}.</p>
+  </div>
+  <div class="acoes">
+    <a class="botao" href="{{ url_for('equipes.editar', id_producao=equipe.id_producao) }}">Editar nome</a>
+    <a class="botao secundario perigo" href="{{ url_for('equipes.excluir', id_producao=equipe.id_producao) }}">Excluir equipe</a>
+  </div>
+</header>
+
+{% if filmes | length > 1 %}
+  <div class="aviso aviso-atencao">Esta equipe é compartilhada por {{ filmes | length }} filmes: mudar os membros vale para todos eles.</div>
+{% endif %}
+
+<div class="duas-colunas">
+  <section class="bloco coluna-principal" id="membros" aria-labelledby="t-membros">
+    <div class="bloco-topo">
+      <h2 id="t-membros">Membros</h2>
+      <p class="tabelas-usadas">{{ tab('Faz_Parte') }} {{ tab('Pessoa_Producao') }}</p>
+    </div>
+    {% if creditos %}
+      <dl class="creditos">
+        {% for cargo_nome, lista in creditos.items() %}
+          <div class="credito">
+            <dt>{{ cargo_nome | cargo }}</dt>
+            <dd>
+              {% for m in lista %}
+                <span class="credito-item">
+                  <a href="{{ url_for('pessoas.detalhe', id_pessoa=m.id_pessoa) }}">{{ m.nome }}</a>
+                  {{ remover(url_for('equipes.remover_membro', id_producao=equipe.id_producao, id_pessoa_producao=m.id_pessoa_producao),
+                             'Remover ' ~ m.nome ~ ' (' ~ m.cargo ~ ') da equipe') }}
+                </span>
+              {% endfor %}
+            </dd>
+          </div>
+        {% endfor %}
+      </dl>
+    {% else %}
+      <p class="vazio">A equipe ainda não tem membros.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('equipes.adicionar_membro', id_producao=equipe.id_producao) }}" class="form-linha">
+      {{ autocomplete('id_pessoa', url_for('api.pessoas'), 'Adicionar membro', placeholder='Nome da pessoa',
+                      criar=url_for('pessoas.novo')) }}
+      {{ seletor_cargo('cargo-membro') }}
+      <button class="botao secundario" type="submit">Adicionar</button>
+    </form>
+    <p class="dica">Se a pessoa ainda não tiver esse cargo em {{ tab('Pessoa_Producao') }}, o registro é criado junto.</p>
+  </section>
+
+  <section class="bloco coluna-lado" id="filmes" aria-labelledby="t-filmes">
+    <div class="bloco-topo">
+      <h2 id="t-filmes">Filmes desta equipe</h2>
+      <p class="tabelas-usadas">{{ tab('Filme') }}.id_producao</p>
+    </div>
+    {% if filmes %}
+      <ul class="filmografia">
+        {% for f in filmes %}
+          <li>
+            <span class="ano">{{ f.ano_lancamento or '—' }}</span>
+            <a href="{{ url_for('filmes.detalhe', id_filme=f.id_filme) }}">{{ f.titulo_filme }}</a>
+            {{ estrela(f.nota) }}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vazio">Nenhum filme usa esta equipe. Para ligar um filme, abra a página dele e defina a equipe de produção.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

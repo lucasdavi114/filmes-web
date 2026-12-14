@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import autocomplete, remover, tab, estrela %}
+{% block titulo %}{{ genero.nome_genero }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha" aria-label="Você está em">
+  <a href="{{ url_for('generos.lista') }}">Gêneros</a> <span aria-hidden="true">/</span> <span>#{{ genero.id_genero }}</span>
+</nav>
+
+<header class="cabecalho cabecalho-registro">
+  <div>
+    <h1>{{ genero.nome_genero }}</h1>
+    <p class="sub">Gênero #{{ genero.id_genero }}. {{ genero.descricao or 'Sem descrição.' }}</p>
+    {% if resumo.qtd_filmes %}
+      <p class="resumo">{{ resumo.qtd_filmes | numero }} {{ 'filme' if resumo.qtd_filmes == 1 else 'filmes' }}{% if resumo.primeiro_ano %}, de {{ resumo.primeiro_ano }} a {{ resumo.ultimo_ano }}{% endif %}{% if resumo.media_nota is not none %}, nota média {{ resumo.media_nota | nota }}{% endif %}.</p>
+    {% endif %}
+  </div>
+  <div class="acoes">
+    <a class="botao" href="{{ url_for('generos.editar', id_genero=genero.id_genero) }}">Editar gênero</a>
+    <a class="botao secundario perigo" href="{{ url_for('generos.excluir', id_genero=genero.id_genero) }}">Excluir gênero</a>
+  </div>
+</header>
+
+<section class="bloco" id="filmes" aria-labelledby="t-filmes">
+  <div class="bloco-topo">
+    <h2 id="t-filmes">Filmes do gênero</h2>
+    <p class="tabelas-usadas">{{ tab('Pertence') }}</p>
+  </div>
+  {% if filmes %}
+    <div class="tabela-wrap sem-borda">
+      <table class="dados">
+        <thead><tr><th scope="col" class="num">Nota</th><th scope="col">Título</th><th scope="col" class="num">Ano</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+        <tbody>
+          {% for f in filmes %}
+            <tr>
+              <td class="num">{{ estrela(f.nota) }}</td>
+              <td class="principal"><a href="{{ url_for('filmes.detalhe', id_filme=f.id_filme) }}">{{ f.titulo_filme }}</a></td>
+              <td class="num">{{ f.ano_lancamento or '—' }}</td>
+              <td class="acao-celula">{{ remover(url_for('generos.remover_filme', id_genero=genero.id_genero, id_filme=f.id_filme), 'Remover ' ~ f.titulo_filme ~ ' deste gênero') }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if resumo.qtd_filmes > filmes | length %}
+      <p class="mais">Mostrando os {{ filmes | length }} com maior nota. <a href="{{ url_for('filmes.lista', genero=genero.id_genero, ordem='nota') }}">Ver todos os {{ resumo.qtd_filmes | numero }} filmes, com filtros</a></p>
+    {% endif %}
+  {% else %}
+    <p class="vazio">Nenhum filme neste gênero.</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('generos.adicionar_filme', id_genero=genero.id_genero) }}" class="form-linha">
+    {{ autocomplete('id_filme', url_for('api.filmes'), 'Adicionar filme ao gênero', placeholder='Título do filme') }}
+    <button class="botao secundario" type="submit">Adicionar</button>
+  </form>
+</section>
+{% endblock %}

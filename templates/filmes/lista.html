@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import paginacao, estrela, tab %}
+{% block titulo %}Filmes{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div>
+    <h1>Filmes</h1>
+    <p class="sub">Tabela {{ tab('Filme') }}, {{ pag.total | numero }} {{ 'filme encontrado' if pag.total == 1 else 'filmes encontrados' }}{% if filtros_ativos %} com os filtros atuais{% endif %}.</p>
+  </div>
+  <div class="acoes">
+    <a class="botao" href="{{ url_for('filmes.novo') }}">Cadastrar filme</a>
+  </div>
+</header>
+
+<form class="filtros" method="get" action="{{ url_for('filmes.lista') }}" role="search">
+  <div class="campo campo-largo">
+    <label for="f-q">Título ou ID</label>
+    <input type="search" id="f-q" name="q" value="{{ request.args.get('q', '') }}" placeholder="ex.: Central do Brasil">
+  </div>
+  <div class="campo campo-curto">
+    <label for="f-de">Ano de</label>
+    <input type="number" id="f-de" name="ano_de" value="{{ request.args.get('ano_de', '') }}" min="1900" max="2100" placeholder="1960">
+  </div>
+  <div class="campo campo-curto">
+    <label for="f-ate">até</label>
+    <input type="number" id="f-ate" name="ano_ate" value="{{ request.args.get('ano_ate', '') }}" min="1900" max="2100" placeholder="2024">
+  </div>
+  <div class="campo">
+    <label for="f-genero">Gênero</label>
+    <select id="f-genero" name="genero">
+      <option value="">Todos</option>
+      {% for g in generos %}
+        <option value="{{ g.id_genero }}" {% if request.args.get('genero') == g.id_genero | string %}selected{% endif %}>{{ g.nome_genero }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo campo-curto">
+    <label for="f-nota">Nota mínima</label>
+    <input type="text" inputmode="decimal" id="f-nota" name="nota_min" value="{{ request.args.get('nota_min', '') }}" placeholder="ex.: 8">
+  </div>
+  <div class="campo">
+    <label for="f-ordem">Ordenar por</label>
+    <select id="f-ordem" name="ordem">
+      {% for chave, (rotulo, _) in ordens.items() %}
+        <option value="{{ chave }}" {% if chave == ordem %}selected{% endif %}>{{ rotulo }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo campo-check">
+    <label><input type="checkbox" name="sem_avaliacao" value="1" {% if request.args.get('sem_avaliacao') == '1' %}checked{% endif %}> Só filmes sem avaliação</label>
+  </div>
+  {% if estudio %}<input type="hidden" name="estudio" value="{{ estudio.id_estudio }}">{% endif %}
+  <div class="filtros-botoes">
+    <button class="botao" type="submit">Filtrar</button>
+    {% if filtros_ativos %}<a class="botao secundario" href="{{ url_for('filmes.lista') }}">Limpar filtros</a>{% endif %}
+  </div>
+</form>
+
+{% if estudio %}
+  <p class="filtro-ativo">Mostrando só os filmes do estúdio <a href="{{ url_for('estudios.detalhe', id_estudio=estudio.id_estudio) }}">{{ estudio.nome_estudio }}</a>.
+    <a href="{{ url_com(estudio='', pagina='') }}">Ver filmes de todos os estúdios</a></p>
+{% endif %}
+
+{% if filmes %}
+<div class="tabela-wrap">
+  <table class="dados">
+    <thead>
+      <tr>
+        <th scope="col">ID</th>
+        <th scope="col">Título</th>
+        <th scope="col" class="num">Ano</th>
+        <th scope="col">Duração</th>
+        <th scope="col" class="num">Nota</th>
+        <th scope="col">Gêneros</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in filmes %}
+      <tr>
+        <td class="id">{{ f.id_filme }}</td>
+        <td class="principal"><a href="{{ url_for('filmes.detalhe', id_filme=f.id_filme) }}">{{ f.titulo_filme }}</a></td>
+        <td class="num">{{ f.ano_lancamento or '—' }}</td>
+        <td>{{ f.duracao or '—' }}</td>
+        <td class="num">{{ estrela(f.nota) }}</td>
+        <td class="generos-celula" title="{{ f.generos or '' }}">{{ f.generos or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ paginacao(pag) }}
+{% else %}
+<div class="vazio-grande">
+  <p>Nenhum filme corresponde a esses filtros.</p>
+  <p><a href="{{ url_for('filmes.lista') }}">Limpar os filtros</a> ou <a href="{{ url_for('filmes.novo') }}">cadastrar um filme novo</a>.</p>
+</div>
+{% endif %}
+{% endblock %}

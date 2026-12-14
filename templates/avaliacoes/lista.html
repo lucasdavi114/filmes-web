@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "_macros.html" import paginacao, tab, estrela %}
+{% block titulo %}Avaliações{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div>
+    <h1>Avaliações</h1>
+    <p class="sub">Tabela {{ tab('Avaliacao') }}, relacionamento 1:1 com {{ tab('Filme') }}. Para cadastrar, editar ou excluir uma avaliação, abra a página do filme.</p>
+  </div>
+</header>
+
+{% set maior = faixas | map(attribute='qtd') | max if faixas else 0 %}
+{% set total_aval = faixas | sum(attribute='qtd') %}
+<section class="bloco distribuicao" aria-labelledby="t-dist">
+  <div class="bloco-topo">
+    <h2 id="t-dist">Distribuição das notas</h2>
+    <p class="meta">{{ total_aval | numero }} avaliações. <a href="{{ url_for('filmes.lista', sem_avaliacao=1) }}">{{ sem_avaliacao | numero }} {{ 'filme está' if sem_avaliacao == 1 else 'filmes estão' }} sem avaliação</a>.</p>
+  </div>
+  {% if faixas %}
+  <div class="histograma" role="list" aria-label="Quantidade de avaliações por faixa de nota">
+    {% for f in faixas %}
+      {% set rotulo = 'Notas de ' ~ f.faixa ~ ',0 a ' ~ f.faixa ~ ',9: ' ~ (f.qtd | numero) ~ ' avaliações' %}
+      <div class="coluna" role="listitem" tabindex="0" aria-label="{{ rotulo }}">
+        <div class="coluna-area">
+          {% if f.qtd == maior %}<span class="coluna-valor">{{ f.qtd | numero }}</span>{% endif %}
+          <span class="coluna-barra" style="height: {{ (f.qtd / maior * 100) | round(1) }}%"></span>
+        </div>
+        <span class="coluna-rotulo">{{ f.faixa }}</span>
+        <span class="coluna-dica" aria-hidden="true">{{ rotulo }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  <p class="dica">Cada coluna é uma faixa de nota: “7” reúne as notas de 7,0 a 7,9. Passe o mouse para ver a quantidade.</p>
+  <details class="ver-tabela">
+    <summary>Ver em tabela</summary>
+    <table class="dados compacta">
+      <thead><tr><th scope="col">Faixa</th><th scope="col" class="num">Avaliações</th></tr></thead>
+      <tbody>
+        {% for f in faixas %}<tr><td>{{ f.faixa }},0 a {{ f.faixa }},9</td><td class="num">{{ f.qtd | numero }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</section>
+
+<form class="filtros" method="get" action="{{ url_for('avaliacoes.lista') }}" role="search">
+  <div class="campo campo-largo">
+    <label for="a-q">Título do filme</label>
+    <input type="search" id="a-q" name="q" value="{{ request.args.get('q', '') }}" placeholder="ex.: Cidade de Deus">
+  </div>
+  <div class="campo campo-curto">
+    <label for="a-min">Nota de</label>
+    <input type="text" inputmode="decimal" id="a-min" name="nota_min" value="{{ request.args.get('nota_min', '') }}" placeholder="0">
+  </div>
+  <div class="campo campo-curto">
+    <label for="a-max">até</label>
+    <input type="text" inputmode="decimal" id="a-max" name="nota_max" value="{{ request.args.get('nota_max', '') }}" placeholder="10">
+  </div>
+  <div class="campo">
+    <label for="a-ordem">Ordenar por</label>
+    <select id="a-ordem" name="ordem">
+      {% for chave, (rotulo, _) in ordens.items() %}
+        <option value="{{ chave }}" {% if chave == ordem %}selected{% endif %}>{{ rotulo }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filtros-botoes">
+    <button class="botao" type="submit">Filtrar</button>
+    {% if request.args.get('q') or request.args.get('nota_min') or request.args.get('nota_max') %}<a class="botao secundario" href="{{ url_for('avaliacoes.lista') }}">Limpar filtros</a>{% endif %}
+  </div>
+</form>
+
+<p class="contagem">{{ pag.total | numero }} {{ 'avaliação encontrada' if pag.total == 1 else 'avaliações encontradas' }}.</p>
+
+{% if avaliacoes %}
+<div class="tabela-wrap">
+  <table class="dados">
+    <thead>
+      <tr>
+        <th scope="col" class="num">ID</th>
+        <th scope="col" class="num">Nota</th>
+        <th scope="col">Filme</th>
+        <th scope="col" class="num">Ano</th>
+        <th scope="col">Comentário</th>
+        <th scope="col">Data</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in avaliacoes %}
+      <tr>
+        <td class="num id">{{ a.id_avaliacao }}</td>
+        <td class="num">{{ estrela(a.nota) }}</td>
+        <td class="principal"><a href="{{ url_for('filmes.detalhe', id_filme=a.id_filme) }}#avaliacao">{{ a.titulo_filme }}</a></td>
+        <td class="num">{{ a.ano_lancamento or '—' }}</td>
+        <td class="descricao-celula">{{ a.comentario or '—' }}</td>
+        <td>{{ a.data_avaliacao | data_br }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ paginacao(pag) }}
+{% else %}
+<div class="vazio-grande"><p>Nenhuma avaliação com esses filtros.</p><p><a href="{{ url_for('avaliacoes.lista') }}">Limpar os filtros</a></p></div>
+{% endif %}
+{% endblock %}

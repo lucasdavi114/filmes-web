@@ -1,0 +1,30 @@
+# Ambiente virtual Python
+venv/
+.venv/
+env/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Variáveis de ambiente e segredos locais
+.env
+.env.*
+!.env.example
+
+# Dados pesados / arquivos locais não versionados
+*.csv
+*.dump
+*.backup
+
+# Cópias .docx e nomes duplicados locais
+README.md.docx
+requirements.docx
+requerimentos.txt
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

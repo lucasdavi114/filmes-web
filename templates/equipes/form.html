@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import erro, tab %}
+{% block titulo %}{{ 'Cadastrar equipe' if novo else 'Editar equipe' }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha" aria-label="Você está em">
+  {% if filme %}
+    <a href="{{ url_for('filmes.detalhe', id_filme=filme.id_filme) }}">{{ filme.titulo_filme }}</a>
+  {% else %}
+    <a href="{{ url_for('equipes.lista') }}">Equipes de produção</a>
+    {% if not novo %}<span aria-hidden="true">/</span> <a href="{{ url_for('equipes.detalhe', id_producao=equipe.id_producao) }}">#{{ equipe.id_producao }}</a>{% endif %}
+  {% endif %}
+</nav>
+<header class="cabecalho">
+  <div>
+    <h1>{{ 'Cadastrar equipe' if novo else 'Editar equipe' }}</h1>
+    {% if filme %}
+      <p class="sub">A equipe nova passa a ser a equipe de produção de <strong>{{ filme.titulo_filme }}</strong>. Depois de cadastrar, adicione os membros.</p>
+    {% else %}
+      <p class="sub">{{ 'INSERT INTO' if novo else 'UPDATE' }} {{ tab('Equipe_Producao') }}. Os membros são adicionados na página da equipe.</p>
+    {% endif %}
+  </div>
+</header>
+
+<form method="post" class="formulario" novalidate>
+  {% if filme %}<input type="hidden" name="filme" value="{{ filme.id_filme }}">{% endif %}
+  <div class="grade-form">
+    <div class="campo campo-2">
+      <label for="nome_equipe">Nome da equipe</label>
+      <input type="text" id="nome_equipe" name="nome_equipe" value="{{ equipe.nome_equipe or '' }}" maxlength="255" required
+             {% if erros.nome_equipe %}aria-invalid="true" aria-describedby="erro-nome_equipe"{% endif %}>
+      {{ erro(erros, 'nome_equipe') }}
+    </div>
+  </div>
+  <div class="form-botoes">
+    <button class="botao" type="submit">{{ 'Cadastrar equipe' if novo else 'Salvar alterações' }}</button>
+    {% if filme %}
+      <a class="botao secundario" href="{{ url_for('filmes.detalhe', id_filme=filme.id_filme) }}">Cancelar</a>
+    {% else %}
+      <a class="botao secundario" href="{{ url_for('equipes.detalhe', id_producao=equipe.id_producao) if not novo else url_for('equipes.lista') }}">Cancelar</a>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% from "_macros.html" import autocomplete, remover, tab, estrela %}
+{% block titulo %}{{ filme.titulo_filme }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha" aria-label="Você está em">
+  <a href="{{ url_for('filmes.lista') }}">Filmes</a> <span aria-hidden="true">/</span> <span>{{ filme.id_filme }}</span>
+</nav>
+
+<header class="claquete-filme">
+  <div class="claquete-haste" aria-hidden="true"></div>
+  <h1>{{ filme.titulo_filme }}</h1>
+  <dl class="claquete-campos">
+    <div><dt>Filme</dt><dd>{{ filme.id_filme }}</dd></div>
+    <div><dt>Ano</dt><dd>{{ filme.ano_lancamento or '—' }}</dd></div>
+    <div><dt>Duração</dt><dd>{{ filme.duracao or '—' }}</dd></div>
+    <div><dt>Nota IMDb</dt><dd>{% if filme.nota is not none %}<span class="estrela" aria-hidden="true">★</span> {{ filme.nota | nota }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Orçamento</dt><dd>{{ filme.orcamento | dinheiro }}</dd></div>
+  </dl>
+</header>
+
+<div class="barra-acoes">
+  <a class="botao" href="{{ url_for('filmes.editar', id_filme=filme.id_filme) }}">Editar filme</a>
+  <a class="botao secundario perigo" href="{{ url_for('filmes.excluir', id_filme=filme.id_filme) }}">Excluir filme</a>
+  {% if filme.id_filme.startswith('tt') %}
+    <a class="link-externo" href="https://www.imdb.com/title/{{ filme.id_filme }}/" target="_blank" rel="noopener">Abrir no IMDb</a>
+  {% endif %}
+</div>
+
+<div class="duas-colunas">
+  <div class="coluna-principal">
+
+    <section class="bloco" id="creditos" aria-labelledby="t-creditos">
+      <div class="bloco-topo">
+        <h2 id="t-creditos">Créditos</h2>
+        <p class="tabelas-usadas">{{ tab('Atua') }} {{ tab('Equipe_Producao') }} {{ tab('Faz_Parte') }}</p>
+      </div>
+
+      {% if creditos or elenco %}
+      <dl class="creditos">
+        {% for cargo_nome, membros in creditos.items() %}
+          <div class="credito">
+            <dt>{{ cargo_nome | cargo }}</dt>
+            <dd>{% for m in membros %}<a href="{{ url_for('pessoas.detalhe', id_pessoa=m.id_pessoa) }}">{{ m.nome }}</a>{% endfor %}</dd>
+          </div>
+        {% endfor %}
+        {% if elenco %}
+          <div class="credito">
+            <dt>Elenco</dt>
+            <dd>
+              {% for a in elenco %}
+                <span class="credito-item">
+                  <a href="{{ url_for('pessoas.detalhe', id_pessoa=a.id_pessoa) }}">{{ a.nome }}</a>
+                  {{ remover(url_for('filmes.remover_ator', id_filme=filme.id_filme, id_ator=a.id_ator), 'Remover ' ~ a.nome ~ ' do elenco') }}
+                </span>
+              {% endfor %}
+            </dd>
+          </div>
+        {% endif %}
+      </dl>
+      {% else %}
+        <p class="vazio">Nenhum crédito cadastrado ainda.</p>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('filmes.adicionar_ator', id_filme=filme.id_filme) }}" class="form-linha">
+        {{ autocomplete('id_pessoa', url_for('api.pessoas'), 'Adicionar ao elenco', placeholder='Nome da pessoa',
+                        criar=url_for('pessoas.novo', filme=filme.id_filme), id_campo='ac-elenco') }}
+        <button class="botao secundario" type="submit">Adicionar</button>
+      </form>
+      <p class="dica">Se a pessoa ainda não tiver a especialização {{ tab('Ator') }}, ela é criada junto. Não está na lista? <a href="{{ url_for('pessoas.novo', filme=filme.id_filme) }}">Cadastre a pessoa</a>.</p>
+
+      <div class="equipe-do-filme">
+        <h3>Equipe de produção</h3>
+        {% if filme.id_producao %}
+          <p>
+            <a href="{{ url_for('equipes.detalhe', id_producao=filme.id_producao) }}">{{ filme.nome_equipe }}</a>
+            <span class="meta">#{{ filme.id_producao }}, usada por {{ filmes_da_equipe | numero }} {{ 'filme' if filmes_da_equipe == 1 else 'filmes' }}</span>
+          </p>
+          <p class="dica">Direção e roteiro vêm desta equipe. Para mudar os membros, abra a página da equipe{% if filmes_da_equipe > 1 %} (a mudança vale para todos os filmes que a usam){% endif %}.</p>
+        {% else %}
+          <p class="vazio">Este filme está sem equipe de produção (id_producao é NULL).</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('filmes.definir_equipe', id_filme=filme.id_filme) }}" class="form-linha">
+          {{ autocomplete('id_producao', url_for('api.equipes'), 'Trocar equipe' if filme.id_producao else 'Definir equipe',
+                          placeholder='Nome ou número da equipe', id_campo='ac-equipe') }}
+          <button class="botao secundario" type="submit">Salvar equipe</button>
+        </form>
+        <p class="links-lado">
+          <a href="{{ url_for('equipes.novo', filme=filme.id_filme) }}">Criar uma equipe nova para este filme</a>
+          {% if filme.id_producao %}
+            <form method="post" action="{{ url_for('filmes.remover_equipe', id_filme=filme.id_filme) }}" class="inline">
+              <button type="submit" class="botao-link">Deixar o filme sem equipe</button>
+            </form>
+          {% endif %}
+        </p>
+      </div>
+    </section>
+
+    <section class="bloco" aria-labelledby="t-sobre">
+      <div class="bloco-topo">
+        <h2 id="t-sobre">Sobre o filme</h2>
+        <p class="tabelas-usadas">{{ tab('Filme') }}</p>
+      </div>
+      <dl class="ficha">
+        <div><dt>Local de filmagem</dt><dd>{{ filme.local_filmagem or '—' }}</dd></div>
+        <div><dt>Sinopse</dt><dd>{% if filme.sinopse %}{{ filme.sinopse }}{% else %}<span class="vazio">Sem sinopse. <a href="{{ url_for('filmes.editar', id_filme=filme.id_filme) }}#sinopse">Escrever sinopse</a></span>{% endif %}</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="coluna-lado">
+    <section class="bloco" id="avaliacao" aria-labelledby="t-avaliacao">
+      <div class="bloco-topo">
+        <h2 id="t-avaliacao">Avaliação</h2>
+        <p class="tabelas-usadas">{{ tab('Avaliacao') }} 1:1</p>
+      </div>
+      {% if filme.id_avaliacao %}
+        <p class="nota-grande"><span class="estrela" aria-hidden="true">★</span> {{ filme.nota | nota }}<span class="de-dez"> de 10</span></p>
+        <dl class="ficha">
+          <div><dt>Comentário</dt><dd>{{ filme.comentario or '—' }}</dd></div>
+          <div><dt>Data</dt><dd>{{ filme.data_avaliacao | data_br }}</dd></div>
+          <div><dt>ID da avaliação</dt><dd>{{ filme.id_avaliacao }}</dd></div>
+        </dl>
+      {% else %}
+        <p class="vazio">Este filme ainda não tem avaliação.</p>
+      {% endif %}
+
+      <details class="editar-inline" {% if not filme.id_avaliacao %}open{% endif %}>
+        <summary>{{ 'Editar avaliação' if filme.id_avaliacao else 'Cadastrar avaliação' }}</summary>
+        <form method="post" action="{{ url_for('filmes.salvar_avaliacao', id_filme=filme.id_filme) }}" class="form-empilhado">
+          <div class="campo">
+            <label for="nota">Nota (0 a 10)</label>
+            <input type="number" id="nota" name="nota" step="0.1" min="0" max="10" required value="{{ filme.nota if filme.nota is not none else '' }}">
+          </div>
+          <div class="campo">
+            <label for="comentario">Comentário</label>
+            <textarea id="comentario" name="comentario" rows="3">{{ filme.comentario or '' }}</textarea>
+          </div>
+          <div class="campo">
+            <label for="data_avaliacao">Data da avaliação</label>
+            <input type="date" id="data_avaliacao" name="data_avaliacao" value="{{ filme.data_avaliacao or '' }}">
+          </div>
+          <button class="botao" type="submit">{{ 'Salvar avaliação' if filme.id_avaliacao else 'Cadastrar avaliação' }}</button>
+        </form>
+        {% if filme.id_avaliacao %}
+          <form method="post" action="{{ url_for('filmes.excluir_avaliacao', id_filme=filme.id_filme) }}" data-confirmar="Excluir a avaliação deste filme?">
+            <button class="botao-link perigo" type="submit">Excluir avaliação</button>
+          </form>
+        {% endif %}
+      </details>
+    </section>
+
+    <section class="bloco" id="generos" aria-labelledby="t-generos">
+      <div class="bloco-topo">
+        <h2 id="t-generos">Gêneros</h2>
+        <p class="tabelas-usadas">{{ tab('Pertence') }}</p>
+      </div>
+      {% if generos %}
+        <ul class="fichas">
+          {% for g in generos %}
+            <li class="ficha-chip">
+              <a href="{{ url_for('generos.detalhe', id_genero=g.id_genero) }}">{{ g.nome_genero }}</a>
+              {{ remover(url_for('filmes.remover_genero', id_filme=filme.id_filme, id_genero=g.id_genero), 'Remover o gênero ' ~ g.nome_genero) }}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="vazio">Nenhum gênero.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('filmes.adicionar_genero', id_filme=filme.id_filme) }}" class="form-linha">
+        <div class="campo">
+          <label for="id_genero">Adicionar gênero</label>
+          <select id="id_genero" name="id_genero" required>
+            <option value="">Escolha…</option>
+            {% for g in generos_disponiveis %}<option value="{{ g.id_genero }}">{{ g.nome_genero }}</option>{% endfor %}
+          </select>
+        </div>
+        <button class="botao secundario" type="submit">Adicionar</button>
+      </form>
+      <p class="dica"><a href="{{ url_for('generos.novo', filme=filme.id_filme) }}">Cadastrar um gênero novo</a></p>
+    </section>
+
+    <section class="bloco" id="estudios" aria-labelledby="t-estudios">
+      <div class="bloco-topo">
+        <h2 id="t-estudios">Estúdios</h2>
+        <p class="tabelas-usadas">{{ tab('Produz') }}</p>
+      </div>
+      {% if estudios %}
+        <ul class="lista-simples">
+          {% for e in estudios %}
+            <li>
+              <a href="{{ url_for('estudios.detalhe', id_estudio=e.id_estudio) }}">{{ e.nome_estudio }}</a>
+              {{ remover(url_for('filmes.remover_estudio', id_filme=filme.id_filme, id_estudio=e.id_estudio), 'Desvincular ' ~ e.nome_estudio) }}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="vazio">Nenhum estúdio.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('filmes.adicionar_estudio', id_filme=filme.id_filme) }}" class="form-linha">
+        {{ autocomplete('id_estudio', url_for('api.estudios'), 'Vincular estúdio', placeholder='Nome do estúdio',
+                        criar=url_for('estudios.novo', filme=filme.id_filme)) }}
+        <button class="botao secundario" type="submit">Vincular</button>
+      </form>
+      <p class="dica"><a href="{{ url_for('estudios.novo', filme=filme.id_filme) }}">Cadastrar um estúdio novo</a></p>
+    </section>
+  </div>
+</div>
+{% endblock %}

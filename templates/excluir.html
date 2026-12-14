@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tab %}
+{% block titulo %}Excluir {{ tipo }}{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div>
+    <h1>Excluir {{ tipo }}</h1>
+    <p class="sub">Você está prestes a apagar <strong>{{ nome }}</strong> da tabela {{ tab(tabela) }}.</p>
+  </div>
+</header>
+
+<section class="bloco confirmar-exclusao">
+  <h2>O que mais muda no banco</h2>
+  {% set afetados = efeitos | selectattr('qtd') | list %}
+  {% if afetados %}
+    <table class="dados efeitos">
+      <thead><tr><th scope="col">Tabela</th><th scope="col" class="num">Registros</th><th scope="col">O que acontece</th><th scope="col">Regra da chave estrangeira</th></tr></thead>
+      <tbody>
+        {% for e in efeitos %}
+          <tr {% if not e.qtd %}class="sem-efeito"{% endif %}>
+            <td>{{ tab(e.tabela) }}</td>
+            <td class="num">{{ e.qtd | numero }}</td>
+            <td>{{ e.frase }}</td>
+            <td>{% if e.qtd %}<code class="regra">{{ e.regra }}</code>{% else %}—{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Nenhuma outra tabela tem registros ligados a este {{ tipo }}.</p>
+  {% endif %}
+  {% if observacao %}<p class="dica">{{ observacao }}</p>{% endif %}
+
+  <p class="sql-rotulo-claro">Comando que será executado</p>
+  <pre class="sql-bloco">{{ sql }}</pre>
+
+  <form method="post" class="form-botoes">
+    <button class="botao perigo-cheio" type="submit">Excluir {{ tipo }}</button>
+    <a class="botao secundario" href="{{ cancelar }}">Cancelar</a>
+  </form>
+</section>
+{% endblock %}

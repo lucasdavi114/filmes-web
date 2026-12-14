@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import autocomplete, remover, tab, estrela %}
+{% block titulo %}{{ estudio.nome_estudio }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha" aria-label="Você está em">
+  <a href="{{ url_for('estudios.lista') }}">Estúdios</a> <span aria-hidden="true">/</span> <span>#{{ estudio.id_estudio }}</span>
+</nav>
+
+<header class="cabecalho cabecalho-registro">
+  <div>
+    <h1>{{ estudio.nome_estudio }}</h1>
+    <p class="sub">Estúdio #{{ estudio.id_estudio }}. País de origem: {{ estudio.pais_origem or 'não informado' }}.</p>
+    {% if resumo.qtd_filmes %}
+      <p class="resumo">{{ resumo.qtd_filmes | numero }} {{ 'filme' if resumo.qtd_filmes == 1 else 'filmes' }}{% if resumo.primeiro_ano %}, de {{ resumo.primeiro_ano }} a {{ resumo.ultimo_ano }}{% endif %}{% if resumo.media_nota is not none %}, nota média {{ resumo.media_nota | nota }}{% endif %}.</p>
+    {% endif %}
+  </div>
+  <div class="acoes">
+    <a class="botao" href="{{ url_for('estudios.editar', id_estudio=estudio.id_estudio) }}">Editar estúdio</a>
+    <a class="botao secundario perigo" href="{{ url_for('estudios.excluir', id_estudio=estudio.id_estudio) }}">Excluir estúdio</a>
+  </div>
+</header>
+
+<section class="bloco" id="filmes" aria-labelledby="t-filmes">
+  <div class="bloco-topo">
+    <h2 id="t-filmes">Filmes produzidos</h2>
+    <p class="tabelas-usadas">{{ tab('Produz') }}</p>
+  </div>
+  {% if filmes %}
+    <div class="tabela-wrap sem-borda">
+      <table class="dados">
+        <thead><tr><th scope="col" class="num">Ano</th><th scope="col">Título</th><th scope="col" class="num">Nota</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+        <tbody>
+          {% for f in filmes %}
+            <tr>
+              <td class="num">{{ f.ano_lancamento or '—' }}</td>
+              <td class="principal"><a href="{{ url_for('filmes.detalhe', id_filme=f.id_filme) }}">{{ f.titulo_filme }}</a></td>
+              <td class="num">{{ estrela(f.nota) }}</td>
+              <td class="acao-celula">{{ remover(url_for('estudios.remover_filme', id_estudio=estudio.id_estudio, id_filme=f.id_filme), 'Desvincular ' ~ f.titulo_filme) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if resumo.qtd_filmes > filmes | length %}
+      <p class="mais">Mostrando os {{ filmes | length }} mais recentes. <a href="{{ url_for('filmes.lista', estudio=estudio.id_estudio) }}">Ver todos os {{ resumo.qtd_filmes | numero }} filmes, com filtros</a></p>
+    {% endif %}
+  {% else %}
+    <p class="vazio">Nenhum filme vinculado a este estúdio.</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('estudios.adicionar_filme', id_estudio=estudio.id_estudio) }}" class="form-linha">
+    {{ autocomplete('id_filme', url_for('api.filmes'), 'Vincular filme', placeholder='Título do filme') }}
+    <button class="botao secundario" type="submit">Vincular</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{# Tabela com o resultado de uma consulta (colunas e linhas vindas do cursor) #}
+{% if resultado.colunas %}
+  {% if resultado.linhas %}
+  <div class="tabela-wrap">
+    <table class="dados resultado">
+      <thead>
+        <tr>{% for c in resultado.colunas %}<th scope="col" {% if loop.index0 in resultado.numericas %}class="num"{% endif %}>{{ c }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for linha in resultado.linhas %}
+          <tr>
+            {% for v in linha %}
+              {% if v is none %}<td class="nulo">NULL</td>
+              {% elif v is number %}<td class="num">{{ v }}</td>
+              {% else %}<td>{{ v }}</td>{% endif %}
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if resultado.cortado %}<p class="dica">Mostrando só as primeiras {{ resultado.linhas | length }} linhas. Use LIMIT para escolher quantas ver.</p>{% endif %}
+  {% else %}
+    <p class="vazio">A consulta não retornou nenhuma linha.</p>
+  {% endif %}
+{% else %}
+  <p class="vazio">Comando executado. Ele não devolve linhas.</p>
+{% endif %}

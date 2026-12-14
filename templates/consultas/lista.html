@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tab %}
+{% block titulo %}Consultas do relatório{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div>
+    <h1>Consultas do relatório</h1>
+    <p class="sub">As 10 consultas da seção 3.3 do trabalho. Os valores fixos (ano, nota, cargo e LIMIT) viraram campos que você pode mudar antes de executar.</p>
+  </div>
+  <div class="acoes">
+    <a class="botao secundario" href="{{ url_for('consultas.console') }}">Abrir console SQL</a>
+  </div>
+</header>
+
+{% for codigo, nome_secao in secoes.items() %}
+  <section class="secao-consultas" aria-labelledby="s-{{ loop.index }}">
+    <h2 id="s-{{ loop.index }}"><span class="secao-numero">{{ codigo }}</span> {{ nome_secao }}</h2>
+    <ol class="consultas" start="{{ (consultas | selectattr('secao', 'equalto', codigo) | first).numero }}">
+      {% for c in consultas if c.secao == codigo %}
+        <li class="consulta-item">
+          <div>
+            <h3><a href="{{ url_for('consultas.executar_consulta', numero=c.numero) }}">Consulta {{ c.numero }}</a></h3>
+            <p>{{ c.descricao }}</p>
+            <p class="tabelas-usadas">{% for t in c.tabelas %}{{ tab(t) }} {% endfor %}</p>
+          </div>
+          <a class="botao secundario" href="{{ url_for('consultas.executar_consulta', numero=c.numero) }}">Executar</a>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+{% endfor %}
+{% endblock %}

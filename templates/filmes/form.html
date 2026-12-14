@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import autocomplete, erro, tab %}
+{% block titulo %}{{ 'Cadastrar filme' if novo else 'Editar filme' }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha" aria-label="Você está em">
+  <a href="{{ url_for('filmes.lista') }}">Filmes</a>
+  {% if not novo %}<span aria-hidden="true">/</span> <a href="{{ url_for('filmes.detalhe', id_filme=filme.id_filme) }}">{{ filme.titulo_filme }}</a>{% endif %}
+</nav>
+<header class="cabecalho">
+  <div>
+    <h1>{{ 'Cadastrar filme' if novo else 'Editar filme' }}</h1>
+    <p class="sub">{{ 'INSERT INTO' if novo else 'UPDATE' }} {{ tab('Filme') }}. Avaliação, gêneros, estúdios e elenco são incluídos depois, na página do filme.</p>
+  </div>
+</header>
+
+<form method="post" class="formulario" novalidate>
+  <div class="grade-form">
+    <div class="campo">
+      <label for="id_filme">ID do filme</label>
+      {% if novo %}
+        <input type="text" id="id_filme" name="id_filme" value="{{ filme.id_filme or '' }}" maxlength="20" required
+               placeholder="tt1234567" aria-describedby="dica-id {% if erros.id_filme %}erro-id_filme{% endif %}" {% if erros.id_filme %}aria-invalid="true"{% endif %}>
+        <p class="dica" id="dica-id">Chave primária (VARCHAR 20). No IMDb o formato é tt seguido de números.</p>
+        {{ erro(erros, 'id_filme') }}
+      {% else %}
+        <input type="text" id="id_filme" value="{{ filme.id_filme }}" disabled>
+        <p class="dica">A chave primária não pode ser alterada.</p>
+      {% endif %}
+    </div>
+
+    <div class="campo campo-2">
+      <label for="titulo_filme">Título</label>
+      <input type="text" id="titulo_filme" name="titulo_filme" value="{{ filme.titulo_filme or '' }}" maxlength="255" required
+             {% if erros.titulo_filme %}aria-invalid="true" aria-describedby="erro-titulo_filme"{% endif %}>
+      {{ erro(erros, 'titulo_filme') }}
+    </div>
+
+    <div class="campo">
+      <label for="ano_lancamento">Ano de lançamento</label>
+      <input type="number" id="ano_lancamento" name="ano_lancamento" value="{{ filme.ano_lancamento if filme.ano_lancamento is not none else '' }}" min="1870" max="2100"
+             {% if erros.ano_lancamento %}aria-invalid="true" aria-describedby="erro-ano_lancamento"{% endif %}>
+      {{ erro(erros, 'ano_lancamento') }}
+    </div>
+
+    <div class="campo">
+      <label for="duracao">Duração</label>
+      <input type="text" id="duracao" name="duracao" value="{{ filme.duracao or '' }}" placeholder="1h 38m" aria-describedby="dica-duracao{% if erros.duracao %} erro-duracao{% endif %}"
+             {% if erros.duracao %}aria-invalid="true"{% endif %}>
+      <p class="dica" id="dica-duracao">Como no CSV: 1h 38m. Também aceita só os minutos (98).</p>
+      {{ erro(erros, 'duracao') }}
+    </div>
+
+    <div class="campo">
+      <label for="orcamento">Orçamento</label>
+      <input type="number" id="orcamento" name="orcamento" value="{{ filme.orcamento if filme.orcamento is not none else '' }}" min="0" step="0.01"
+             aria-describedby="dica-orcamento{% if erros.orcamento %} erro-orcamento{% endif %}" {% if erros.orcamento %}aria-invalid="true"{% endif %}>
+      <p class="dica" id="dica-orcamento">Valor na moeda original, sem pontos (ex.: 165000000).</p>
+      {{ erro(erros, 'orcamento') }}
+    </div>
+
+    <div class="campo campo-2">
+      <label for="local_filmagem">Local de filmagem</label>
+      <input type="text" id="local_filmagem" name="local_filmagem" value="{{ filme.local_filmagem or '' }}" placeholder="ex.: Rio de Janeiro, Brazil">
+    </div>
+
+    <div class="campo campo-2">
+      {{ autocomplete('id_producao', url_for('api.equipes'), 'Equipe de produção',
+                      placeholder='Busque pelo nome ou pelo número da equipe',
+                      valor_id=filme.id_producao, valor_texto=filme.nome_equipe) }}
+      <p class="dica">Chave estrangeira para {{ tab('Equipe_Producao') }}. Pode ficar em branco e ser definida depois.</p>
+      {{ erro(erros, 'id_producao') }}
+    </div>
+
+    <div class="campo campo-inteiro">
+      <label for="sinopse">Sinopse</label>
+      <textarea id="sinopse" name="sinopse" rows="5">{{ filme.sinopse or '' }}</textarea>
+    </div>
+  </div>
+
+  <div class="form-botoes">
+    <button class="botao" type="submit">{{ 'Cadastrar filme' if novo else 'Salvar alterações' }}</button>
+    <a class="botao secundario" href="{{ url_for('filmes.detalhe', id_filme=filme.id_filme) if not novo else url_for('filmes.lista') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

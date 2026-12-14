@@ -1,0 +1,84 @@
+{# ---------------------------------------------------------------
+   Peças reutilizadas pelas páginas
+   --------------------------------------------------------------- #}
+
+{% macro paginacao(pag) -%}
+  {% if pag.paginas > 1 %}
+  <nav class="paginacao" aria-label="Paginação">
+    {% if pag.pagina > 1 %}
+      <a href="{{ url_com(pagina=pag.pagina - 1) }}" rel="prev">Anterior</a>
+    {% else %}
+      <span class="desativado">Anterior</span>
+    {% endif %}
+    <span class="paginas">
+      {% set inicio = [1, pag.pagina - 2] | max %}
+      {% set fim = [pag.paginas, pag.pagina + 2] | min %}
+      {% if inicio > 1 %}<a href="{{ url_com(pagina=1) }}">1</a>{% if inicio > 2 %}<span class="reticencias">…</span>{% endif %}{% endif %}
+      {% for n in range(inicio, fim + 1) %}
+        {% if n == pag.pagina %}<span class="atual" aria-current="page">{{ n | numero }}</span>
+        {% else %}<a href="{{ url_com(pagina=n) }}">{{ n | numero }}</a>{% endif %}
+      {% endfor %}
+      {% if fim < pag.paginas %}{% if fim < pag.paginas - 1 %}<span class="reticencias">…</span>{% endif %}<a href="{{ url_com(pagina=pag.paginas) }}">{{ pag.paginas | numero }}</a>{% endif %}
+    </span>
+    {% if pag.pagina < pag.paginas %}
+      <a href="{{ url_com(pagina=pag.pagina + 1) }}" rel="next">Próxima</a>
+    {% else %}
+      <span class="desativado">Próxima</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+{%- endmacro %}
+
+
+{# Campo de busca com sugestões: guarda o ID escolhido num input escondido #}
+{% macro autocomplete(nome, url, rotulo, placeholder='', valor_id='', valor_texto='', criar='', ocultar_rotulo=false, id_campo='') -%}
+  {% set cid = id_campo or ('ac-' ~ nome) %}
+  <div class="ac" data-autocomplete="{{ url }}" {% if criar %}data-criar="{{ criar }}"{% endif %}>
+    <label for="{{ cid }}" {% if ocultar_rotulo %}class="so-leitor"{% endif %}>{{ rotulo }}</label>
+    <input type="text" id="{{ cid }}" name="{{ nome }}_texto" value="{{ valor_texto or '' }}"
+           placeholder="{{ placeholder }}" autocomplete="off" spellcheck="false">
+    <input type="hidden" name="{{ nome }}" value="{{ valor_id if valor_id is not none else '' }}">
+  </div>
+{%- endmacro %}
+
+
+{# Seletor de cargo: Director, Writer ou outro texto #}
+{% macro seletor_cargo(id_campo='cargo') -%}
+  <div class="campo campo-cargo">
+    <label for="{{ id_campo }}">Cargo</label>
+    <select id="{{ id_campo }}" name="cargo" data-outro="{{ id_campo }}-outro">
+      <option value="Director">Director (direção)</option>
+      <option value="Writer">Writer (roteiro)</option>
+      <option value="outro">Outro cargo…</option>
+    </select>
+  </div>
+  <div class="campo campo-outro" id="{{ id_campo }}-outro">
+    <label for="{{ id_campo }}-texto">Nome do outro cargo</label>
+    <input type="text" id="{{ id_campo }}-texto" name="cargo_outro" maxlength="100" placeholder="ex.: Producer">
+  </div>
+{%- endmacro %}
+
+
+{# Nome da tabela do banco, escrito como no SQL #}
+{% macro tab(nome) -%}<code class="tab">{{ nome }}</code>{%- endmacro %}
+
+
+{# Nota no formato ★ 8,7 #}
+{% macro estrela(valor) -%}
+  {% if valor is not none %}<span class="nota"><span class="estrela" aria-hidden="true">★</span> {{ valor | nota }}</span>
+  {% else %}<span class="vazio">sem nota</span>{% endif %}
+{%- endmacro %}
+
+
+{# Mensagem de erro embaixo de um campo do formulário #}
+{% macro erro(erros, campo) -%}
+  {% if erros and erros.get(campo) %}<p class="erro-campo" id="erro-{{ campo }}">{{ erros[campo] }}</p>{% endif %}
+{%- endmacro %}
+
+
+{# Botão de remover vínculo (form POST) #}
+{% macro remover(acao, rotulo, confirmar='') -%}
+  <form method="post" action="{{ acao }}" class="form-remover" {% if confirmar %}data-confirmar="{{ confirmar }}"{% endif %}>
+    <button type="submit" class="botao-x" aria-label="{{ rotulo }}" title="{{ rotulo }}">×</button>
+  </form>
+{%- endmacro %}

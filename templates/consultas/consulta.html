@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tab %}
+{% block titulo %}Consulta {{ consulta.numero }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha" aria-label="Você está em">
+  <a href="{{ url_for('consultas.lista') }}">Consultas do relatório</a> <span aria-hidden="true">/</span> <span>{{ consulta.secao }} {{ secoes[consulta.secao] }}</span>
+</nav>
+
+<header class="cabecalho">
+  <div>
+    <h1>Consulta {{ consulta.numero }}</h1>
+    <p class="sub">{{ consulta.descricao }}</p>
+    <p class="tabelas-usadas">{% for t in consulta.tabelas %}{{ tab(t) }} {% endfor %}</p>
+  </div>
+  <nav class="acoes navegar-consultas" aria-label="Outras consultas">
+    {% if consulta.numero > 1 %}<a class="botao secundario" href="{{ url_for('consultas.executar_consulta', numero=consulta.numero - 1) }}">Consulta {{ consulta.numero - 1 }}</a>{% endif %}
+    {% if consulta.numero < total_consultas %}<a class="botao secundario" href="{{ url_for('consultas.executar_consulta', numero=consulta.numero + 1) }}">Consulta {{ consulta.numero + 1 }}</a>{% endif %}
+  </nav>
+</header>
+
+<form class="filtros parametros" method="get">
+  {% for p in consulta.parametros %}
+    <div class="campo {{ 'campo-curto' if p.tipo != 'escolha' }}">
+      <label for="p-{{ p.nome }}">{{ p.rotulo }}</label>
+      {% if p.tipo == 'escolha' %}
+        <select id="p-{{ p.nome }}" name="{{ p.nome }}">
+          {% for o in p.opcoes %}<option value="{{ o }}" {% if valores[p.nome] == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+        </select>
+      {% else %}
+        <input type="{{ 'number' if p.tipo == 'int' else 'text' }}" {% if p.tipo == 'decimal' %}inputmode="decimal"{% endif %}
+               id="p-{{ p.nome }}" name="{{ p.nome }}" value="{{ valores[p.nome] }}"
+               {% if p.tipo == 'int' %}min="{{ p.min }}" max="{{ p.max }}"{% endif %}
+               {% if erros.get(p.nome) %}aria-invalid="true" aria-describedby="erro-{{ p.nome }}"{% endif %}>
+      {% endif %}
+      {% if erros.get(p.nome) %}<p class="erro-campo" id="erro-{{ p.nome }}">{{ erros[p.nome] }} Usei o valor do relatório.</p>{% endif %}
+    </div>
+  {% endfor %}
+  <div class="filtros-botoes">
+    <button class="botao" type="submit">Executar consulta</button>
+    <a class="botao secundario" href="{{ url_for('consultas.executar_consulta', numero=consulta.numero) }}">Valores do relatório</a>
+  </div>
+</form>
+
+{% if resultado %}
+  <div class="sql-com-acoes">
+    <pre class="sql-bloco" id="sql-consulta">{{ resultado.sql }}</pre>
+    <div class="sql-acoes">
+      <button type="button" class="botao-link" data-copiar="sql-consulta">Copiar SQL</button>
+      <a class="botao-link" href="{{ url_for('consultas.console', sql=resultado.sql) }}">Abrir no console</a>
+    </div>
+  </div>
+  <p class="contagem">{{ resultado.total | numero }} {{ 'linha retornada' if resultado.total == 1 else 'linhas retornadas' }} em {{ '%.0f' | format(resultado.ms) }} ms.</p>
+  {% include "consultas/_resultado.html" %}
+{% elif erro %}
+  <div class="aviso aviso-erro" role="alert">{{ erro }}</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import paginacao, tab %}
+{% block titulo %}Pessoas{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div>
+    <h1>Pessoas</h1>
+    <p class="sub">Tabela {{ tab('Pessoa') }} com as especializações {{ tab('Ator') }} e {{ tab('Pessoa_Producao') }}. {{ pag.total | numero }} {{ 'pessoa encontrada' if pag.total == 1 else 'pessoas encontradas' }}.</p>
+  </div>
+  <div class="acoes">
+    <a class="botao" href="{{ url_for('pessoas.novo') }}">Cadastrar pessoa</a>
+  </div>
+</header>
+
+<form class="filtros" method="get" action="{{ url_for('pessoas.lista') }}" role="search">
+  <div class="campo campo-largo">
+    <label for="p-q">Nome</label>
+    <input type="search" id="p-q" name="q" value="{{ request.args.get('q', '') }}" placeholder="ex.: Sônia Braga">
+  </div>
+  <fieldset class="campo segmentos">
+    <legend>Mostrar</legend>
+    {% for chave, rotulo in tipos.items() %}
+      <label class="segmento"><input type="radio" name="tipo" value="{{ chave }}" {% if chave == tipo %}checked{% endif %}><span>{{ rotulo }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <div class="filtros-botoes">
+    <button class="botao" type="submit">Filtrar</button>
+    {% if request.args.get('q') or tipo != 'todos' %}<a class="botao secundario" href="{{ url_for('pessoas.lista') }}">Limpar filtros</a>{% endif %}
+  </div>
+</form>
+
+{% if pessoas %}
+<div class="tabela-wrap">
+  <table class="dados">
+    <thead>
+      <tr>
+        <th scope="col" class="num">ID</th>
+        <th scope="col">Nome</th>
+        <th scope="col">Nacionalidade</th>
+        <th scope="col">Especializações</th>
+        <th scope="col" class="num">Filmes como ator</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in pessoas %}
+      <tr>
+        <td class="num id">{{ p.id_pessoa }}</td>
+        <td class="principal"><a href="{{ url_for('pessoas.detalhe', id_pessoa=p.id_pessoa) }}">{{ p.nome }}</a></td>
+        <td>{{ p.nacionalidade or '—' }}</td>
+        <td>
+          {% if p.id_ator %}<span class="selo selo-ator">Ator</span>{% endif %}
+          {% for c in (p.cargos or '').split(',') if c %}<span class="selo">{{ c | papel }}</span>{% endfor %}
+          {% if not p.id_ator and not p.cargos %}<span class="vazio">nenhuma</span>{% endif %}
+        </td>
+        <td class="num">{{ p.qtd_atuacoes | numero if p.id_ator else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ paginacao(pag) }}
+{% else %}
+<div class="vazio-grande">
+  <p>Ninguém com esse nome{% if tipo != 'todos' %} entre {{ tipos[tipo] | lower }}{% endif %}.</p>
+  <p><a href="{{ url_for('pessoas.novo') }}">Cadastrar uma pessoa nova</a></p>
+</div>
+{% endif %}
+{% endblock %}

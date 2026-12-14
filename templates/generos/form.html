@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import erro, tab %}
+{% block titulo %}{{ 'Cadastrar gênero' if novo else 'Editar gênero' }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha" aria-label="Você está em">
+  {% if filme %}
+    <a href="{{ url_for('filmes.detalhe', id_filme=filme.id_filme) }}">{{ filme.titulo_filme }}</a>
+  {% else %}
+    <a href="{{ url_for('generos.lista') }}">Gêneros</a>
+    {% if not novo %}<span aria-hidden="true">/</span> <a href="{{ url_for('generos.detalhe', id_genero=genero.id_genero) }}">{{ genero.nome_genero }}</a>{% endif %}
+  {% endif %}
+</nav>
+<header class="cabecalho">
+  <div>
+    <h1>{{ 'Cadastrar gênero' if novo else 'Editar gênero' }}</h1>
+    {% if filme %}
+      <p class="sub">O gênero novo já é adicionado a <strong>{{ filme.titulo_filme }}</strong> (INSERT em {{ tab('Genero') }} e em {{ tab('Pertence') }}).</p>
+    {% else %}
+      <p class="sub">{{ 'INSERT INTO' if novo else 'UPDATE' }} {{ tab('Genero') }}. O nome é UNIQUE: não pode repetir.</p>
+    {% endif %}
+  </div>
+</header>
+
+<form method="post" class="formulario" novalidate>
+  {% if filme %}<input type="hidden" name="filme" value="{{ filme.id_filme }}">{% endif %}
+  <div class="grade-form">
+    <div class="campo">
+      <label for="nome_genero">Nome do gênero</label>
+      <input type="text" id="nome_genero" name="nome_genero" value="{{ genero.nome_genero or '' }}" maxlength="100" required
+             {% if erros.nome_genero %}aria-invalid="true" aria-describedby="erro-nome_genero"{% endif %}>
+      {{ erro(erros, 'nome_genero') }}
+    </div>
+    <div class="campo campo-inteiro">
+      <label for="descricao">Descrição</label>
+      <textarea id="descricao" name="descricao" rows="4">{{ genero.descricao or '' }}</textarea>
+    </div>
+  </div>
+  <div class="form-botoes">
+    <button class="botao" type="submit">{{ 'Cadastrar gênero' if novo else 'Salvar alterações' }}</button>
+    {% if filme %}
+      <a class="botao secundario" href="{{ url_for('filmes.detalhe', id_filme=filme.id_filme) }}">Cancelar</a>
+    {% else %}
+      <a class="botao secundario" href="{{ url_for('generos.detalhe', id_genero=genero.id_genero) if not novo else url_for('generos.lista') }}">Cancelar</a>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

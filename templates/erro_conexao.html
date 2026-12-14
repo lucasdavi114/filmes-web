@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Sem conexão com o banco{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div>
+    <h1>Sem conexão com o PostgreSQL</h1>
+    <p class="sub">A aplicação tentou conectar no banco <strong>{{ cfg.database }}</strong> em {{ cfg.host }}:{{ cfg.port }} com o usuário {{ cfg.user }} e não conseguiu.</p>
+  </div>
+</header>
+
+<section class="bloco">
+  <h2>Mensagem do PostgreSQL</h2>
+  <pre class="sql-bloco">{{ erro }}</pre>
+  <h2>Como resolver</h2>
+  <ol class="passos">
+    <li>Confira se o serviço do PostgreSQL está rodando. No Windows: tecla Windows, digite <em>Serviços</em> e procure por <em>postgresql</em>; o status deve ser <em>Em execução</em>.</li>
+    <li>Se a mensagem fala em <em>password authentication failed</em> (ou <em>autenticação do tipo senha falhou</em>), a senha está errada: abra o arquivo <code>config.py</code> e corrija o campo <code>password</code>.</li>
+    <li>Se a mensagem fala em <em>database "{{ cfg.database }}" does not exist</em> (ou <em>banco de dados "{{ cfg.database }}" não existe</em>), o nome do banco está diferente: corrija o campo <code>database</code> no <code>config.py</code>. Ele diferencia maiúsculas de minúsculas.</li>
+    <li>Se a mensagem fala em <em>Connection refused</em> ou <em>timeout</em>, o serviço está parado ou a porta não é 5432: confira no pgAdmin as propriedades do servidor.</li>
+    <li>Depois de salvar o <code>config.py</code>, recarregue esta página.</li>
+  </ol>
+</section>
+{% endblock %}

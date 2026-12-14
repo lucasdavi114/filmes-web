@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "_macros.html" import autocomplete, remover, tab, estrela, seletor_cargo %}
+{% block titulo %}{{ pessoa.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="trilha" aria-label="Você está em">
+  <a href="{{ url_for('pessoas.lista') }}">Pessoas</a> <span aria-hidden="true">/</span> <span>#{{ pessoa.id_pessoa }}</span>
+</nav>
+
+<header class="cabecalho cabecalho-registro">
+  <div>
+    <h1>{{ pessoa.nome }}</h1>
+    <p class="sub">
+      Pessoa #{{ pessoa.id_pessoa }}. Nacionalidade: {{ pessoa.nacionalidade or 'não informada' }}.
+    </p>
+    <p class="selos">
+      {% if pessoa.id_ator %}<span class="selo selo-ator">Ator</span>{% endif %}
+      {% for c in cargos %}<span class="selo">{{ c.cargo | papel }}</span>{% endfor %}
+    </p>
+  </div>
+  <div class="acoes">
+    <a class="botao" href="{{ url_for('pessoas.editar', id_pessoa=pessoa.id_pessoa) }}">Editar pessoa</a>
+    <a class="botao secundario perigo" href="{{ url_for('pessoas.excluir', id_pessoa=pessoa.id_pessoa) }}">Excluir pessoa</a>
+  </div>
+</header>
+
+<div class="duas-colunas iguais">
+  <section class="bloco" id="ator" aria-labelledby="t-ator">
+    <div class="bloco-topo">
+      <h2 id="t-ator">Como ator</h2>
+      <p class="tabelas-usadas">{{ tab('Ator') }} {{ tab('Atua') }}</p>
+    </div>
+
+    {% if pessoa.id_ator %}
+      <p class="meta">Registro de ator #{{ pessoa.id_ator }}, {{ atuacoes | length }} {{ 'filme' if atuacoes | length == 1 else 'filmes' }} no elenco.</p>
+
+      {% if atuacoes %}
+        <ul class="filmografia">
+          {% for f in atuacoes %}
+            <li>
+              <span class="ano">{{ f.ano_lancamento or '—' }}</span>
+              <a href="{{ url_for('filmes.detalhe', id_filme=f.id_filme) }}">{{ f.titulo_filme }}</a>
+              {{ estrela(f.nota) }}
+              {{ remover(url_for('pessoas.remover_atuacao', id_pessoa=pessoa.id_pessoa, id_filme=f.id_filme), 'Remover a participação em ' ~ f.titulo_filme) }}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('pessoas.adicionar_atuacao', id_pessoa=pessoa.id_pessoa) }}" class="form-linha">
+        {{ autocomplete('id_filme', url_for('api.filmes'), 'Adicionar participação em filme', placeholder='Título do filme') }}
+        <button class="botao secundario" type="submit">Adicionar</button>
+      </form>
+
+      <details class="editar-inline">
+        <summary>Biografia</summary>
+        <form method="post" action="{{ url_for('pessoas.salvar_biografia', id_pessoa=pessoa.id_pessoa) }}" class="form-empilhado">
+          <div class="campo">
+            <label for="biografia" class="so-leitor">Biografia</label>
+            <textarea id="biografia" name="biografia" rows="4">{{ pessoa.biografia or '' }}</textarea>
+          </div>
+          <button class="botao" type="submit">Salvar biografia</button>
+        </form>
+      </details>
+      {% if pessoa.biografia %}<p class="biografia">{{ pessoa.biografia }}</p>{% endif %}
+
+      <form method="post" action="{{ url_for('pessoas.remover_ator', id_pessoa=pessoa.id_pessoa) }}"
+            data-confirmar="Remover a especialização Ator apaga também {{ atuacoes | length }} participação(ões) em filmes (Atua). Continuar?">
+        <button class="botao-link perigo" type="submit">Remover especialização Ator</button>
+      </form>
+    {% else %}
+      <p class="vazio">Esta pessoa não tem a especialização Ator.</p>
+      <form method="post" action="{{ url_for('pessoas.tornar_ator', id_pessoa=pessoa.id_pessoa) }}" class="form-empilhado">
+        <div class="campo">
+          <label for="bio-nova">Biografia (opcional)</label>
+          <textarea id="bio-nova" name="biografia" rows="3"></textarea>
+        </div>
+        <button class="botao" type="submit">Adicionar especialização Ator</button>
+      </form>
+    {% endif %}
+  </section>
+
+  <section class="bloco" id="producao" aria-labelledby="t-producao">
+    <div class="bloco-topo">
+      <h2 id="t-producao">Na produção</h2>
+      <p class="tabelas-usadas">{{ tab('Pessoa_Producao') }} {{ tab('Faz_Parte') }}</p>
+    </div>
+
+    {% if cargos %}
+      <table class="dados compacta">
+        <thead><tr><th scope="col" class="num">ID</th><th scope="col">Cargo</th><th scope="col" class="num">Equipes</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+        <tbody>
+          {% for c in cargos %}
+          <tr>
+            <td class="num id">{{ c.id_pessoa_producao }}</td>
+            <td>{{ c.cargo }} <span class="meta">({{ c.cargo | cargo | lower }})</span></td>
+            <td class="num">{{ c.qtd_equipes | numero }}</td>
+            <td class="acao-celula">{{ remover(url_for('pessoas.remover_cargo', id_pessoa=pessoa.id_pessoa, id_pessoa_producao=c.id_pessoa_producao),
+                                         'Remover o cargo ' ~ c.cargo,
+                                         confirmar='Remover o cargo ' ~ c.cargo ~ ' apaga também ' ~ c.qtd_equipes ~ ' vínculo(s) com equipes (Faz_Parte). Continuar?') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="vazio">Nenhum cargo de produção.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('pessoas.adicionar_cargo', id_pessoa=pessoa.id_pessoa) }}" class="form-linha">
+      {{ seletor_cargo('novo-cargo') }}
+      <button class="botao secundario" type="submit">Adicionar cargo</button>
+    </form>
+
+    {% if producao %}
+      <h3>Filmes em que trabalhou</h3>
+      <ul class="filmografia">
+        {% for f in producao %}
+          <li>
+            <span class="ano">{{ f.ano_lancamento or '—' }}</span>
+            <a href="{{ url_for('filmes.detalhe', id_filme=f.id_filme) }}">{{ f.titulo_filme }}</a>
+            <span class="meta">{% for c in f.cargos.split(',') %}{{ c | cargo }}{{ ', ' if not loop.last }}{% endfor %}, <a href="{{ url_for('equipes.detalhe', id_producao=f.id_producao) }}">equipe #{{ f.id_producao }}</a></span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

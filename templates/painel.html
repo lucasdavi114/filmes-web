@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<header class="cabecalho">
+  <div>
+    <h1>Banco Filmes</h1>
+    <p class="sub">{{ contagens.filme | numero }} filmes do IMDb de 1960 a 2024, guardados em 12 tabelas no PostgreSQL. Clique numa tabela para ver e editar os dados dela.</p>
+  </div>
+  <div class="acoes">
+    <a class="botao" href="{{ url_for('filmes.novo') }}">Cadastrar filme</a>
+    <a class="botao secundario" href="{{ url_for('pessoas.novo') }}">Cadastrar pessoa</a>
+  </div>
+</header>
+
+<section class="mapa-esquema" aria-labelledby="t-mapa">
+  <h2 id="t-mapa" class="so-leitor">Tabelas do banco e chaves estrangeiras</h2>
+  <div class="mapa" id="mapa">
+    <svg class="mapa-linhas" aria-hidden="true">
+      <defs>
+        <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill="currentColor"></path>
+        </marker>
+      </defs>
+    </svg>
+    {% for nome, tipo, endpoint, linha, coluna in tabelas %}
+      <a class="no no-{{ tipo }}{% if nome == 'Filme' %} no-central{% endif %}" id="no-{{ nome }}"
+         href="{{ url_for(endpoint) }}" style="grid-row: {{ linha }}; grid-column: {{ coluna }}"
+         data-ligacoes="{% for de, para in ligacoes if de == nome or para == nome %}{{ de }}>{{ para }} {% endfor %}">
+        <span class="no-nome">{{ nome }}</span>
+        <span class="no-qtd">{{ contagens[nome | lower] | numero }}</span>
+        <span class="no-tipo">{{ 'tabela associativa' if tipo == 'associativa' else 'entidade' }}</span>
+      </a>
+    {% endfor %}
+  </div>
+  <ul class="legenda">
+    <li><span class="amostra amostra-entidade" aria-hidden="true"></span>Entidade</li>
+    <li><span class="amostra amostra-associativa" aria-hidden="true"></span>Tabela associativa (relacionamento N:N)</li>
+    <li><svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="currentColor" stroke-width="1.5" marker-end="url(#seta)"/></svg>Chave estrangeira, apontando para a tabela referenciada</li>
+  </ul>
+  <script type="application/json" id="ligacoes">{{ ligacoes | tojson }}</script>
+</section>
+
+<div class="painel-baixo">
+  <section class="bloco" aria-labelledby="t-buscar">
+    <h2 id="t-buscar">Buscar</h2>
+    <form action="{{ url_for('filmes.lista') }}" method="get" class="busca-rapida" role="search">
+      <div class="campo">
+        <label for="busca-filme">Filme</label>
+        <input type="search" id="busca-filme" name="q" placeholder="Título ou ID, ex.: Interstellar">
+      </div>
+      <button class="botao" type="submit">Buscar filme</button>
+    </form>
+    <form action="{{ url_for('pessoas.lista') }}" method="get" class="busca-rapida" role="search">
+      <div class="campo">
+        <label for="busca-pessoa">Pessoa</label>
+        <input type="search" id="busca-pessoa" name="q" placeholder="Nome, ex.: Fernanda Montenegro">
+      </div>
+      <button class="botao" type="submit">Buscar pessoa</button>
+    </form>
+  </section>
+  <section class="bloco" aria-labelledby="t-sql">
+    <h2 id="t-sql">SQL do trabalho</h2>
+    <p>As 10 consultas da seção 3.3 do relatório, prontas para executar, com os valores ajustáveis. No console dá para escrever qualquer SELECT.</p>
+    <p class="links-lado">
+      <a href="{{ url_for('consultas.lista') }}">Abrir consultas do relatório</a>
+      <a href="{{ url_for('consultas.console') }}">Abrir console SQL</a>
+    </p>
+  </section>
+</div>
+{% endblock %}

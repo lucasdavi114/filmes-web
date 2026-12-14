@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Banco Filmes{% endblock %} | Banco Filmes</title>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/libre-franklin-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/league-gothic-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231E2229'/%3E%3Cpath d='M4 8h24v6H4z' fill='%23ECEFF3'/%3E%3Cpath d='M8 8h4l-4 6H4zm8 0h4l-4 6h-4zm8 0h4l-4 6h-4z' fill='%231E2229'/%3E%3Crect x='4' y='16' width='24' height='10' fill='%23ECEFF3'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  {% set secao = request.blueprint or 'painel' %}
+  <aside class="lateral">
+    <a class="marca" href="{{ url_for('painel') }}">
+      <span class="claquete" aria-hidden="true"></span>
+      <span class="marca-nome">Banco Filmes</span>
+      <span class="marca-sub">IMDb, 1960 a 2024</span>
+    </a>
+    <nav aria-label="Seções">
+      <ul>
+        <li><a href="{{ url_for('painel') }}" {% if secao == 'painel' %}aria-current="page"{% endif %}>Painel</a></li>
+      </ul>
+      <p class="grupo">Catálogo</p>
+      <ul>
+        <li><a href="{{ url_for('filmes.lista') }}" {% if secao == 'filmes' %}aria-current="page"{% endif %}>Filmes</a></li>
+        <li><a href="{{ url_for('avaliacoes.lista') }}" {% if secao == 'avaliacoes' %}aria-current="page"{% endif %}>Avaliações</a></li>
+      </ul>
+      <p class="grupo">Pessoas e equipes</p>
+      <ul>
+        <li><a href="{{ url_for('pessoas.lista') }}" {% if secao == 'pessoas' %}aria-current="page"{% endif %}>Pessoas</a></li>
+        <li><a href="{{ url_for('equipes.lista') }}" {% if secao == 'equipes' %}aria-current="page"{% endif %}>Equipes de produção</a></li>
+      </ul>
+      <p class="grupo">Classificação</p>
+      <ul>
+        <li><a href="{{ url_for('estudios.lista') }}" {% if secao == 'estudios' %}aria-current="page"{% endif %}>Estúdios</a></li>
+        <li><a href="{{ url_for('generos.lista') }}" {% if secao == 'generos' %}aria-current="page"{% endif %}>Gêneros</a></li>
+      </ul>
+      <p class="grupo">SQL</p>
+      <ul>
+        <li><a href="{{ url_for('consultas.lista') }}" {% if request.endpoint and request.endpoint.startswith('consultas.') and request.endpoint != 'consultas.console' %}aria-current="page"{% endif %}>Consultas do relatório</a></li>
+        <li><a href="{{ url_for('consultas.console') }}" {% if request.endpoint == 'consultas.console' %}aria-current="page"{% endif %}>Console SQL</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  {% set mensagens = get_flashed_messages(with_categories=true) %}
+  <main id="conteudo" class="conteudo{% if mensagens %} com-legenda{% endif %}">
+    {% block conteudo %}{% endblock %}
+
+    {% if g.sql_pagina %}
+      <details class="sql-pagina">
+        <summary>Ver {{ g.sql_pagina | length }} comando{{ 's' if g.sql_pagina | length > 1 }} SQL usado{{ 's' if g.sql_pagina | length > 1 }} para montar esta página</summary>
+        {% for sql in g.sql_pagina %}<pre>{{ sql }}</pre>{% endfor %}
+      </details>
+    {% endif %}
+  </main>
+
+  {% if mensagens %}
+    {# Resultado da última ação: mensagem + SQL executado, fixo no rodapé da tela como uma legenda #}
+    {% set avisos = mensagens | rejectattr(0, 'equalto', 'sql') | list %}
+    {% set comandos = mensagens | selectattr(0, 'equalto', 'sql') | list %}
+    <aside class="legenda-sql" id="legenda" aria-label="Resultado da última ação"
+           role="{{ 'alert' if avisos and avisos[0][0] == 'erro' else 'status' }}">
+      <div class="legenda-topo">
+        <div class="legenda-msgs">
+          {% for categoria, texto in avisos %}<p class="legenda-msg legenda-{{ categoria }}">{{ texto }}</p>{% endfor %}
+        </div>
+        <button type="button" class="legenda-fechar" aria-label="Fechar" data-fechar="legenda">×</button>
+      </div>
+      {% if comandos %}
+        <p class="sql-rotulo">SQL executado no PostgreSQL</p>
+        {% for _, sql in comandos %}<pre class="sql-executado">{{ sql }}</pre>{% endfor %}
+      {% endif %}
+    </aside>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
